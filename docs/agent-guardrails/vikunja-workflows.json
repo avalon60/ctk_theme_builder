@@ -1,1 +1,14 @@
-{"targets": {}}
+{
+  "targets": {
+    "ctk-theme-builder": {
+      "view_name": "Kanban",
+      "view_id": 24,
+      "ready": "To-Do",
+      "ready_id": 16,
+      "doing": "Doing",
+      "doing_id": 17,
+      "review": "Review",
+      "review_id": 27
+    }
+  }
+}
