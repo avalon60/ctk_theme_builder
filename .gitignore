@@ -72,4 +72,8 @@ video/
 /AGENTS.md
 /docs/agent-guardrails/**/*.md
 /.agents/skills/model-task-orchestration/
+/.agents/skills/specification-interview/
+/.agents/skills/vikunja-ticket-interviewer/
+/.agents/skills/maintain-vikunja-targets/
+/.agents/skills/vikunja-implement/
 # END AVALON CODEX SDK GENERATED FILES
