@@ -10,6 +10,8 @@ It provides a live, visual workflow for editing CustomTkinter theme colours, sup
 
 The application is designed to make iterative theme work practical: you can experiment with colours, compare light and dark appearance modes, reuse palette colours across a theme, and validate the result against realistic widget rendering as you work.
 
+*From the workshops of Avalon's Software Emporium.*
+
 ## Features
 
 - Live visual editing of CustomTkinter theme colours with immediate preview feedback
