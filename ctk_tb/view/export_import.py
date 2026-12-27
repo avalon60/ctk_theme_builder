@@ -1,11 +1,12 @@
-"""Class container for CTk Theme Builder theme merger dialogue."""
+"""Theme import and export dialogues for CTk Theme Builder."""
+# Author: Clive Bostock
+# Date: 2026-12-18
+# Description: Provide dialogues for importing and exporting themes.
 
 import ctk_tb.model.ctk_theme_builder as mod
 from ctk_tb.model.ctk_theme_builder import log_call
-from ctk_tb.model.ctk_theme_builder import os_attribute
 import customtkinter as ctk
 import tkinter as tk
-import os
 from CTkToolTip import *
 import ctk_tb.utils.cbtk_kit as cbtk
 import ctk_tb.model.preferences as pref
@@ -21,8 +22,28 @@ APP_IMAGES = mod.APP_IMAGES
 DB_FILE_PATH = mod.DB_FILE_PATH
 
 
+def _is_directory(path: Path) -> bool:
+    """Return whether a directory is available."""
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _resolve_home_directory() -> Path:
+    """Return an available native home directory or the filesystem root."""
+    try:
+        home_dir = Path.home()
+    except RuntimeError:
+        return Path("/")
+
+    if home_dir.is_absolute() and _is_directory(home_dir):
+        return home_dir
+    return Path("/")
+
+
 class Exporter(ctk.CTkToplevel):
-    """This class is used to merge two themes, to create an entirely new theme."""
+    """Choose a theme and export it to a directory."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -41,7 +62,6 @@ class Exporter(ctk.CTkToplevel):
         self.rowconfigure(0, weight=1)
         self.rowconfigure(1, weight=0)
         self.columnconfigure(0, weight=1)
-        self.os_name = os_attribute("os_name")
         self.download_directory = None
 
         frm_main = ctk.CTkFrame(master=self, corner_radius=10)
@@ -118,49 +138,24 @@ class Exporter(ctk.CTkToplevel):
         self.status_bar.set_status_text(status_text=f"Theme exported: {export_theme_path}")
 
     @log_call
-    def get_export_directory(self, event):
-        """The get_export_directory() method, determines where the theme file should be exported to. It determines
-        the default downloads location, based on operating system, and initially assumes that location for exports.
-        If the user navigates to a new location, this is remembered in case another theme is exported, within the same
-        dialogue session, thereby becoming a temporary default."""
+    def get_export_directory(self, event) -> None:
+        """Choose an export directory and enable the Export button.
 
-        # Open a file dialog to select a directory
-
-        home_dir = None
-        os_name = os_attribute("os_name")
-        if os_name in ["Linux", "MacOS"]:
-            home_dir = Path(os.environ.get("HOME"))
-        elif os_name == "Windows" and os.environ.get("HOMEPATH") is not None:
-            home_dir = Path(os.environ.get("HOMEPATH"))
-        elif os_name == "Windows" and os.environ.get("USERPROFILE") is not None:
-            home_dir = Path(os.environ.get("USERPROFILE"))
-
-        if not home_dir.exists():
-            home_dir = "/"
-
-        # If user has already selected a download directory, default to that...
-        if self.download_directory:
-            download_dir = self.download_directory
-        else:
-            download_dir = home_dir / "Downloads"
-
-        if not download_dir.exists():
+        Args:
+            event: The theme selected in the option menu.
+        """
+        home_dir = _resolve_home_directory()
+        download_dir = self.download_directory or home_dir / "Downloads"
+        if not _is_directory(download_dir):
             download_dir = home_dir
-        select = True
-        if select:
-            download_directory = filedialog.askdirectory(initialdir=download_dir)
-            if not download_directory:
-                download_directory = download_dir
-        else:
-            download_directory = download_dir
 
+        selected_directory = filedialog.askdirectory(initialdir=download_dir)
         self.btn_export.configure(state=ctk.NORMAL)
-        self.download_directory = Path(download_directory)
-
+        self.download_directory = Path(selected_directory) if selected_directory else download_dir
 
 
 class Importer(ctk.CTkToplevel):
-    """This class is used to merge two themes, to create an entirely new theme."""
+    """Choose a theme file and import it into the theme repository."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -179,7 +174,6 @@ class Importer(ctk.CTkToplevel):
         self.rowconfigure(0, weight=1)
         self.rowconfigure(1, weight=0)
         self.columnconfigure(0, weight=1)
-        self.os_name = os_attribute("os_name")
 
         self.import_directory = None
         self.default_import_dir = self.default_import_directory()
@@ -304,32 +298,19 @@ class Importer(ctk.CTkToplevel):
         self.master.opm_theme.configure(values=self.master.json_files)
 
     @log_call
-    def default_import_directory(self, event=None):
-        """The default_import_directory() method, determines where the theme file should be exported to. It determines
-        the default downloads location, based on operating system, and initially assumes that location for imports.
-        If the user navigates to a new location, this is remembered in case another theme is imported, within the same
-        dialogue session, thereby becoming a temporary default."""
+    def default_import_directory(self, event=None) -> Path:
+        """Resolve the starting directory for the import file dialogue.
 
-        home_dir = None
-        os_name = os_attribute("os_name")
-        if os_name in ["Linux", "MacOS"]:
-            home_dir = Path(os.environ.get("HOME"))
-        elif os_name == "Windows" and os.environ.get("HOMEPATH") is not None:
-            home_dir = Path(os.environ.get("HOMEPATH"))
-        elif os_name == "Windows" and os.environ.get("USERPROFILE") is not None:
-            home_dir = Path(os.environ.get("USERPROFILE"))
+        Args:
+            event: An optional Tk callback argument.
 
-        if not home_dir.exists():
-            home_dir = "/"
-
-        # If user has already selected a download directory, default to that...
-        if self.import_directory:
-            download_dir = self.import_directory
-        else:
-            download_dir = home_dir / "Downloads"
-
-        if not download_dir.exists():
+        Returns:
+            The available session directory, Downloads directory or resolved home.
+        """
+        home_dir = _resolve_home_directory()
+        download_dir = self.import_directory or home_dir / "Downloads"
+        if not _is_directory(download_dir):
             download_dir = home_dir
 
-        self.download_directory = Path(download_dir)
+        self.download_directory = download_dir
         return self.download_directory
